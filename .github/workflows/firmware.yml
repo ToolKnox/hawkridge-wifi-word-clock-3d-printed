@@ -1,0 +1,36 @@
+# GitHub Actions workflow for the WWClock firmware (Hawkridge adaptation).
+# The publish card copies this file to .github/workflows/firmware.yml in the GitHub mirror; paths below assume the
+# mirror keeps this folder at firmware/ in the repository root.
+name: firmware
+
+on:
+  push:
+    paths: ["firmware/**", ".github/workflows/firmware.yml"]
+  pull_request:
+    paths: ["firmware/**", ".github/workflows/firmware.yml"]
+  workflow_dispatch:
+
+jobs:
+  host-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Host unit tests (words EN/NL, TZ/DST, brightness cap, password gate)
+        run: make -C firmware/host-tests
+
+  build-d1-mini:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install PlatformIO
+        run: pip install platformio==6.2.0
+      - name: Compile for d1_mini (ESP8266)
+        working-directory: firmware
+        run: pio run -e d1_mini
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wwclock-d1_mini-firmware
+          path: firmware/.pio/build/d1_mini/firmware.bin

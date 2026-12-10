@@ -1,0 +1,139 @@
+# 3D Printed WiFi Word Clock, ESP8266 and 81 LEDs - remix - Build Guide
+
+https://github.com/ToolKnox/hawkridge-wifi-word-clock-3d-printed
+
+Remix of 3D Printed WiFi Word Clock by Oehoe83 (https://www.instructables.com/3D-Printed-WiFi-Word-Clock/), updated/refurbished for modern use.
+
+A 200 x 200 x 16 mm word clock. Nine strips of nine addressable LEDs light the letters of a printed front, a divider
+keeps every letter sharp, and a Wemos D1 mini takes the time from your Wi-Fi network. Print time is about 8 hours on a
+21 x 21 cm bed.
+
+Design and code: 3D Printed WiFi Word Clock by Oehoe83 (J den Uijl), GPL —
+https://www.instructables.com/3D-Printed-WiFi-Word-Clock/
+
+Firmware written/adapted by Hawkridge, not by the original designer; compile- and unit-tested, not yet run on a
+physical build. It takes the time from NTP servers, because the web time service the original sketch used no longer
+answers.
+
+## What you need
+
+- Wemos D1 mini (ESP8266, USB-C version) with its pin headers.
+- SK6812 RGBW LED strip, 5 V, 60 LEDs per metre, 10 mm wide, without silicone coating. You need 81 LEDs (1.35 m).
+- A 4-channel 3.3 V to 5 V logic level converter (BSS138 type).
+- A 5 V USB-C power supply, at least 2 A.
+- A 170-hole mini breadboard and male-male jumper wires.
+- Solid-core hookup wire in three colours (5 V, ground, data).
+- 4 x M3 x 10 mm screws and 4 x M3 nuts.
+- Solder, heat-shrink tubing, about 250 g of dark PLA, and a sheet of thin white paper as light diffuser.
+- Tools: soldering iron, wire stripper, scissors, screwdriver, small file; a multimeter helps.
+
+## 1. Load the firmware first
+
+Use the firmware in the `firmware/` folder of the GitHub repo (not the sketch from the original article, which can no
+longer get the time).
+
+1. Install the Arduino IDE, the ESP8266 board package and the libraries **Adafruit NeoPixel** and **WiFiManager** (by
+   tzapu). Select the board **LOLIN(WEMOS) D1 R2 & mini**. (With PlatformIO, run `pio run -e d1_mini -t upload` in the
+   `firmware` folder instead; the library versions are pinned there.)
+2. Open `firmware/WWClock/WWClock.ino`. Keep all `.h` files in the same `WWClock` folder.
+3. Open the clock configuration file for your language (`EN9x9.h` for English, `NL9x9.h` for Dutch) and set:
+   - `TZ_STRING`: your time zone as a POSIX TZ string, which also carries the daylight-saving rule. Examples:
+     `CET-1CEST,M3.5.0,M10.5.0/3` (Central Europe, the default), `GMT0BST,M3.5.0/1,M10.5.0` (UK),
+     `EST5EDT,M3.2.0,M11.1.0` (US Eastern), `CST6CDT,M3.2.0,M11.1.0` (US Central), `PST8PDT,M3.2.0,M11.1.0`
+     (US Pacific), `MST7` (Arizona). The file links a full table of zones.
+   - `STRIP_TYPE`: `NEO_GRBW` for SK6812 RGBW (default), `NEO_GRB` if you used a WS2812B strip.
+   - `WMPSK` (Wi-Fi setup password) and `OTAPSK` (over-the-air update password): your own passwords of at least 8
+     characters. The files ship with a placeholder. While a password is still the placeholder or too short, the
+     clock does not open its setup network (or OTA), lights the word **WIFI** in red and prints a warning on the
+     serial monitor (74880 baud).
+   - Leave `brightness` at 64 or lower. The firmware caps any higher value at 64, so all LEDs together stay under 2 A.
+4. In `WWClock.ino` make sure the include lines between START USER INPUT and END USER INPUT match your language
+   (`EN9x9.h` + `EN.h`, or `NL9x9.h` + `NL.h`).
+5. Connect the D1 mini by USB and upload. When the word **WIFI** lights up later (not red), the firmware is running.
+
+## 2. Print the parts
+
+| Part | File | Notes |
+|---|---|---|
+| Back | `wwclock_part_1_back.stl` | Print first, so you can wire the LEDs while the rest prints. Use 0.2 mm layers between 1.8 and 3.6 mm height for the small wire holes. |
+| Divider | `wwclock_part_2_divider.stl` | |
+| Front | `wwclock_part_3.1_front_EN.stl` (or `wwclock_part_3.2_front_NL.stl`) | 0.15 mm first layer. Add a pause at 10.55 mm and drop four M3 nuts into the pockets. |
+| Controller case bottom and top | `wwclock_part_4_electronics_bottom.stl`, `wwclock_part_5_electronics_top.stl` | Supports touching the build plate only. |
+
+The original was printed in PLA with a 0.6 mm nozzle at 0.4 mm layers; with a 0.4 mm nozzle use 0.2 mm layers.
+A dark filament keeps the unlit letters invisible.
+
+## 3. Build the LED matrix
+
+1. Cut the strip into nine pieces of nine LEDs, cutting only on the marked copper pads.
+2. Stick the pieces into the back plate. Start with the data input (Din) at the **bottom right** and alternate the
+   direction on every row, so each row's data output (DO) sits next to the next row's Din.
+3. Cut short wires to link the rows: +5 V to +5 V, GND to GND, and DO to the Din of the row above. Keep the iron away
+   from the plastic.
+4. Solder three 20 cm leads (+5 V, GND, data) to the input of the bottom row, and solder a jumper-wire end to each
+   lead so it plugs into the breadboard. Cover the joints with heat-shrink.
+
+## 4. Wire the electronics
+
+On the breadboard, in the controller case bottom:
+
+| From | To |
+|---|---|
+| D1 mini **3V3** | level converter **LV** |
+| D1 mini **5V** | level converter **HV** |
+| D1 mini **G** | level converter **GND** (both sides) |
+| D1 mini **D5** (GPIO14) | level converter **LV3** |
+| level converter **HV3** | LED data lead |
+| LED +5 V lead | level converter **HV** row (5 V) |
+| LED GND lead | GND row |
+
+Put the converter in with its HV side facing the LED leads. Stick the breadboard into the case bottom.
+
+## 5. Assemble
+
+1. Cut the diffuser paper to 16 x 16 cm and tape it inside the front, keeping tape off the letters.
+2. Drop the divider into the LED area, flush with the walls of the back.
+3. Lay the front over the back without pinching wires, turn the clock over and fit the four M3 screws.
+4. Plug the LED leads into the breadboard and push the electronics case into the back. File the tabs lightly if it is
+   tight.
+
+## 6. Wi-Fi setup
+
+1. Power the clock from the USB-C supply. It opens a Wi-Fi network called **WWClock**.
+2. Join it with the password you set as `WMPSK` (accept "no internet"), browse to `http://192.168.4.1` and enter your
+   home Wi-Fi in the WiFiManager page.
+3. The clock restarts, joins your network, asks the NTP time servers (`pool.ntp.org`, `time.nist.gov`,
+   `time.google.com`) for the time and shows it. Your network must allow NTP (UDP port 123), which home routers
+   normally do. Close the electronics case with its top.
+
+The clock shows the next five-minute step, as the original does: at 9:57 it lights TEN, at 10:02 FIVE PAST TEN.
+
+Later code changes can be sent over Wi-Fi: in the Arduino IDE pick the clock under **Tools > Port > Network ports**
+and use your `OTAPSK` password.
+
+## Power and safety
+
+The firmware clears the LEDs at power-up and caps the brightness at 64 of 255. By the firmware's estimate, all 81
+LEDs at full white then draw about 1.8 A (about 6.6 A without the cap); normal word display draws much less. The
+original sketch warned of about 2 A with animations. Animations are off by default. Use a 5 V USB-C supply of at
+least 2 A (3 A gives margin) and do not raise the cap in `wordclock_core.h`: the D1 mini USB port feeds the strip
+in this wiring. The current figures are estimates from LED datasheet values, not a measurement on a built clock.
+
+## Troubleshooting
+
+- **Nothing lights:** check the data direction (Din at bottom right), the level converter orientation and `D5`.
+- **Wrong colours or flicker:** set `STRIP_TYPE` to match your strip.
+- **One row dark:** a link between rows is broken; check +5 V, GND and DO-Din at that row.
+- **WIFI in red, no setup network:** `WMPSK` is still the placeholder or shorter than 8 characters; set your own
+  password and upload again.
+- **WIFI shown, no time:** the clock has no time yet. It needs your Wi-Fi and NTP (UDP port 123) to the internet.
+- **Time off by whole hours:** `TZ_STRING` does not match your time zone.
+- **Bottom-right letter lit:** no time update for 6 hours (red: Wi-Fi down; blue: Wi-Fi up but no NTP answer).
+- **Case will not slide in:** file the protrusions slightly.
+
+## Credits
+
+Design, files and code: 3D Printed WiFi Word Clock by Oehoe83 (J den Uijl), GPL. This Hawkridge remix adds a parts
+list and this guide. The firmware was adapted by Hawkridge (GPL-3.0-or-later, change note in each file): NTP time with
+a TZ string instead of the web time service, a password check for the setup network and OTA, a brightness cap and a
+dark start-up. Print files unchanged.

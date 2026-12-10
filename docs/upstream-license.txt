@@ -1,0 +1,6 @@
+Instructables licence field: General Public License (gpl) - https://www.gnu.org/licenses/gpl.html
+Article: https://www.instructables.com/3D-Printed-WiFi-Word-Clock/ by Oehoe83 (J den Uijl).
+Code headers (WWClock.ino): Copyright (C) 2024 J den Uijl. This program is free software: you can redistribute it
+and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation,
+either version 3 of the License, or (at your option) any later version.
+Full text: https://www.gnu.org/licenses/gpl-3.0.txt
